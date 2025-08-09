@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจองตั๋วคอนเสิร์ต(demo)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700&display=swap');
+
+        :root {
+            --primary-color: #ff2e63;
+            --secondary-color: #08d9d6;
+            --background-color: #252a34;
+            --card-bg-color: rgba(40, 44, 52, 0.9);
+            --text-color: #eaeaea;
+            --border-color: #ff2e63;
+            --success-color: #08d9d6;
+            --error-color: #ff2e63;
+        }
+
+        body {
+            font-family: 'Kanit', sans-serif;
+            background: linear-gradient(135deg, #252a34 0%, #1a1a2e 100%);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            flex-direction: column;
+            gap: 40px;
+            position: relative;
+            font-size: 18px;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            z-index: -1;
+            background: radial-gradient(circle, rgba(37, 42, 52, 1) 0%, rgba(26, 26, 46, 1) 100%);
+            opacity: 0.9;
+        }
+
+        .bg-animation {
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            right: -50%;
+            bottom: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, #ff2e63, #08d9d6, #252a34, #ff5722);
+            background-size: 400% 400%;
+            animation: gradientAnimation 15s infinite alternate;
+            z-index: -2;
+            opacity: 0.6;
+        }
+
+        @keyframes gradientAnimation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .details-container {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            max-width: 1200px;
+            width: 90%;
+            margin-top: 50px;
+            flex-wrap: wrap;
+            animation: fadeInFromTop 1s ease-out;
+        }
+        
+        .ticket-card {
+            background-color: var(--card-bg-color);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            border: 2px solid var(--border-color);
+            box-shadow: 0 0 20px rgba(255, 46, 99, 0.4);
+            width: 300px;
+            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+        
+        .ticket-card.selected {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 30px rgba(8, 217, 214, 0.7);
+            transform: scale(1.05);
+        }
+
+        .ticket-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,46,99,0.2) 0%, rgba(255,46,99,0) 70%);
+            transform: rotate(45deg);
+            z-index: 0;
+            transition: all 0.4s ease;
+        }
+
+        .ticket-card:hover::before {
+            transform: rotate(45deg) scale(1.2);
+            opacity: 0.8;
+        }
+        
+        .ticket-card:hover:not(.selected) {
+            transform: translateY(-15px) scale(1.05);
+            box-shadow: 0 15px 40px rgba(255, 46, 99, 0.6);
+        }
+
+        .ticket-card img {
+            width: 100%;
+            height: auto;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 2px solid var(--secondary-color);
+            transition: transform 0.4s ease;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .ticket-card:hover img {
+            transform: scale(1.03);
+            border-color: var(--primary-color);
+        }
+
+        .ticket-card h3 {
+            color: var(--secondary-color);
+            font-size: 2em;
+            text-shadow: 0 0 10px var(--secondary-color);
+            margin-bottom: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .ticket-card p {
+            font-size: 1.1em;
+            color: #b3b3b3;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .ticket-card .price {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: var(--primary-color);
+            text-shadow: 0 0 8px var(--primary-color);
+            margin-top: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 0 50px rgba(8, 217, 214, 0.5);
+            background-color: var(--card-bg-color);
+            width: 700px;
+            max-width: 90%;
+            text-align: left;
+            transition: all 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+            animation: fadeIn 1s ease-out, glowing 2s infinite alternate;
+            border: 2px solid var(--secondary-color);
+        }
+
+        @keyframes glowing {
+            0% { box-shadow: 0 0 10px var(--secondary-color), 0 0 20px var(--secondary-color) inset; }
+            50% { box-shadow: 0 0 25px var(--primary-color), 0 0 50px var(--primary-color) inset; }
+            100% { box-shadow: 0 0 10px var(--secondary-color), 0 0 20px var(--secondary-color) inset; }
+        }
+        
+        .form-title {
+            color: var(--secondary-color);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 3em;
+            text-shadow: 0 0 15px var(--secondary-color);
+            letter-spacing: 2px;
+            transition: all 0.4s ease;
+        }
+
+        .form-title:hover {
+            text-shadow: 0 0 20px var(--secondary-color), 0 0 30px var(--secondary-color);
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+        
+        label {
+            display: block;
+            color: var(--primary-color);
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 1.2em;
+            transition: all 0.3s ease;
+        }
+
+        .input-field, .select-field, .textarea-field {
+            width: calc(100% - 24px);
+            padding: 15px;
+            border: 2px solid var(--secondary-color);
+            border-radius: 12px;
+            background-color: rgba(8, 217, 214, 0.1);
+            color: var(--text-color);
+            font-size: 1.2em;
+            transition: all 0.3s ease;
+            font-family: 'Kanit', sans-serif;
+        }
+        
+        .textarea-field {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .input-field:focus, .select-field:focus, .textarea-field:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 15px rgba(255, 46, 99, 0.7);
+            background-color: rgba(255, 46, 99, 0.1);
+        }
+        
+        .select-field option {
+            background-color: var(--background-color);
+            color: var(--text-color);
+        }
+
+        .error-message {
+            color: var(--error-color);
+            font-size: 1em;
+            margin-top: 5px;
+            height: 1.2em;
+            opacity: 0;
+            transform: translateY(-5px);
+            transition: all 0.3s ease-out;
+            font-weight: bold;
+        }
+        
+        .error-message.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .add-button, .submit-button, .contact-button {
+            background-color: var(--primary-color);
+            color: var(--text-color);
+            padding: 18px 40px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.3em;
+            font-weight: bold;
+            transition: all 0.3s ease-out;
+            box-shadow: 0 0 15px rgba(255, 46, 99, 0.7);
+            font-family: 'Kanit', sans-serif;
+        }
+
+        .add-button:hover {
+            background-color: #d82c57;
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 8px 30px rgba(255, 46, 99, 0.9);
+        }
+        
+        .submit-button {
+            background-color: var(--secondary-color);
+            color: #252a34; /* สีตัวอักษรที่ตัดกับพื้นหลัง */
+            text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 20px var(--secondary-color); /* เพิ่มเงาตัวอักษร */
+            opacity: 0.6;
+            cursor: not-allowed;
+            box-shadow: 0 0 15px rgba(8, 217, 214, 0.7);
+        }
+        .submit-button.active {
+            opacity: 1;
+            cursor: pointer;
+        }
+
+        .submit-button.active:hover {
+            background-color: #07c3c0;
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 8px 30px rgba(8, 217, 214, 0.9);
+        }
+        
+        .contact-button {
+            background-color: #ff5722;
+            box-shadow: 0 0 15px rgba(255, 87, 34, 0.7);
+        }
+        .contact-button:hover {
+            background-color: #e64a19;
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 8px 30px rgba(255, 87, 34, 0.9);
+        }
+        
+        .summary-container {
+            margin-top: 40px;
+            padding: 25px;
+            border-radius: 15px;
+            background-color: rgba(8, 217, 214, 0.1);
+            border: 1px solid var(--secondary-color);
+        }
+        
+        .summary-container h3 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2em;
+            text-shadow: 0 0 8px var(--primary-color);
+        }
+
+        #ticketList {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        #ticketList li {
+            background-color: rgba(255, 46, 99, 0.1);
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid var(--primary-color);
+            transition: all 0.3s ease;
+            font-size: 1.1em;
+        }
+        #ticketList li:hover {
+            background-color: rgba(255, 46, 99, 0.2);
+            transform: translateX(5px);
+        }
+        
+        #ticketList li span:first-child {
+            max-width: 70%;
+        }
+
+        .remove-ticket {
+            background: none;
+            border: none;
+            color: var(--error-color);
+            font-size: 1.5em;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        
+        .remove-ticket:hover {
+            transform: scale(1.3) rotate(15deg);
+        }
+
+        #totalPrice {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: var(--text-color);
+            text-align: right;
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 2px dashed var(--secondary-color);
+        }
+        
+        .seats-remaining {
+            text-align: center;
+            font-size: 1.5em;
+            margin-top: 20px;
+            padding: 15px;
+            background-color: rgba(8, 217, 214, 0.2);
+            border: 1px solid var(--secondary-color);
+            border-radius: 10px;
+            color: var(--secondary-color);
+            font-weight: bold;
+            text-shadow: 0 0 5px var(--secondary-color);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 8px var(--secondary-color); }
+            50% { transform: scale(1.02); box-shadow: 0 0 20px var(--secondary-color); }
+            100% { transform: scale(1); box-shadow: 0 0 8px var(--secondary-color); }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(8px);
+            transition: all 0.5s ease-in-out;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: var(--background-color);
+            color: var(--secondary-color);
+            padding: 50px;
+            border: 3px solid var(--secondary-color);
+            border-radius: 20px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 0 50px rgba(8, 217, 214, 0.8);
+            animation: modalPopUp 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            max-width: 80%;
+        }
+        
+        .close-button {
+            color: var(--error-color);
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .close-button:hover,
+        .close-button:focus {
+            color: #ff5722;
+            text-shadow: 0 0 15px #ff5722;
+            transform: rotate(90deg);
+        }
+
+        .modal-text {
+            font-size: 1.8em;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px var(--secondary-color);
+            line-height: 1.5;
+        }
+
+        .modal-text ul {
+            text-align: left;
+            margin: 20px auto;
+            max-width: 400px;
+            list-style-type: none;
+            padding: 0;
+        }
+
+        .modal-text li {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+            background-color: rgba(255, 46, 99, 0.1);
+            padding: 10px 15px;
+            border-radius: 8px;
+            border-left: 3px solid var(--primary-color);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInFromTop {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes modalPopUp {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+
+    <div class="details-container">
+        <div class="ticket-card" data-price="1200" data-ticket-name="Normal">
+            <img src="https://www.northcross.org/uploads/1/3/0/7/13077613/s387222896688224800_p1_i1_w500.jpeg" alt="Normal Ticket">
+            <h3>โซนปกติ (Normal Zone)</h3>
+            <p>ที่นั่งในโซนทั่วไป</p>
+            <p>ราคา <span class="price">1,200</span> บาท</p>
+        </div>
+        <div class="ticket-card" data-price="2500" data-ticket-name="VIP">
+            <img src="https://as1.ftcdn.net/jpg/01/95/99/88/1000_F_195998865_QrfkVeoCBp9ZHtpOJ2cxKF3lyF8VDGJU.jpg" alt="VIP Ticket">
+            <h3>โซน VIP (VIP Zone)</h3>
+            <p>ที่นั่งโซนพิเศษ, Fast Lane</p>
+            <p>ราคา <span class="price">2,500</span> บาท</p>
+        </div>
+        <div class="ticket-card" data-price="5000" data-ticket-name="Premium">
+            <img src="https://img.freepik.com/premium-vector/golden-vip-ticket_611054-391.jpg" alt="Premium Ticket">
+            <h3>โซน Premium</h3>
+            <p>ที่นั่งแถวหน้าสุด, ของที่ระลึก</p>
+            <p>ราคา <span class="price">5,000</span> บาท</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <form id="bookingForm">
+            <h2 class="form-title">จองตั๋วคอนเสิร์ต</h2>
+
+            <div class="seats-remaining">จำนวนที่นั่งคงเหลือ: <span id="remainingTickets">1,500</span> ที่</div>
+
+            <div class="form-group">
+                <label for="fullName">ชื่อ-นามสกุล</label>
+                <input type="text" id="fullName" name="fullName" required class="input-field">
+                <div id="fullNameError" class="error-message"></div>
+            </div>
+            <div class="form-group">
+                <label for="phone">เบอร์โทรศัพท์</label>
+                <input type="tel" id="phone" name="phone" required class="input-field">
+                <div id="phoneError" class="error-message"></div>
+            </div>
+            
+            <input type="hidden" id="selectedTicketType" name="selectedTicketType">
+
+            <div class="form-group">
+                <label for="ticketCount">จำนวนตั๋ว</label>
+                <input type="number" id="ticketCount" name="ticketCount" required min="1" max="5" class="input-field" value="1">
+                <div id="ticketCountError" class="error-message"></div>
+            </div>
+            
+            <div class="action-buttons">
+                <button type="button" id="addTicketButton" class="add-button">เพิ่มตั๋วลงตะกร้า</button>
+            </div>
+            
+            <div class="summary-container" id="summaryContainer" style="display: none;">
+                <h3>ตะกร้าของฉัน 🛒</h3>
+                <ul id="ticketList"></ul>
+                <div id="totalPrice">รวมทั้งหมด: <span>0</span> บาท</div>
+                <div class="action-buttons">
+                    <button type="submit" id="submitButton" class="submit-button">ยืนยันการจองทั้งหมด</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div id="successModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <p id="modalMessage" class="modal-text"></p>
+        </div>
+    </div>
+
+    <script>
+        const priceMap = {
+            'Normal': 1200,
+            'VIP': 2500,
+            'Premium': 5000
+        };
+        const maxTickets = 1500;
+        let remainingTickets = maxTickets;
+        let bookedTicketsInCart = [];
+        let isBookingSuccessful = false;
+        let currentlySelectedTicketType = ''; 
+
+        const ticketList = document.getElementById('ticketList');
+        const totalPriceElement = document.querySelector('#totalPrice span');
+        const summaryContainer = document.getElementById('summaryContainer');
+        const submitButton = document.getElementById('submitButton');
+        const addTicketButton = document.getElementById('addTicketButton');
+        const bookingForm = document.getElementById('bookingForm');
+        const remainingTicketsElement = document.getElementById('remainingTickets');
+        const successModal = document.getElementById('successModal');
+        const closeButton = document.querySelector('.close-button');
+        const ticketCards = document.querySelectorAll('.ticket-card');
+
+        function highlightTicketCard(selectedType) {
+            ticketCards.forEach(card => {
+                if (card.getAttribute('data-ticket-name') === selectedType) {
+                    card.classList.add('selected');
+                } else {
+                    card.classList.remove('selected');
+                }
+            });
+        }
+        
+        ticketCards.forEach(card => {
+            card.addEventListener('click', function() {
+                if (isBookingSuccessful) {
+                    alert('การจองสำเร็จแล้ว โปรดรีเฟรชหน้าเพื่อทำการจองใหม่');
+                    return;
+                }
+                const ticketName = this.getAttribute('data-ticket-name');
+                currentlySelectedTicketType = ticketName;
+                document.getElementById('selectedTicketType').value = ticketName;
+                highlightTicketCard(ticketName);
+            });
+        });
+
+        function updateRemainingTicketsDisplay() {
+            remainingTicketsElement.textContent = remainingTickets.toLocaleString();
+        }
+
+        function updateSummary() {
+            if (bookedTicketsInCart.length > 0) {
+                summaryContainer.style.display = 'block';
+                submitButton.classList.add('active');
+            } else {
+                summaryContainer.style.display = 'none';
+                submitButton.classList.remove('active');
+            }
+
+            ticketList.innerHTML = '';
+            let total = 0;
+
+            bookedTicketsInCart.forEach((ticket, index) => {
+                const item = document.createElement('li');
+                const itemPrice = ticket.count * ticket.price;
+                item.innerHTML = `
+                    <span><b>โซน ${ticket.type}</b>: ${ticket.count} ที่นั่ง</span>
+                    <span>${itemPrice.toLocaleString()} บาท</span>
+                    <button type="button" class="remove-ticket" data-index="${index}">&times;</button>
+                `;
+                ticketList.appendChild(item);
+                total += itemPrice;
+            });
+
+            totalPriceElement.textContent = total.toLocaleString();
+        }
+
+        function validateField(inputElement, errorElement, validationFn, errorMessage) {
+            const isValid = validationFn(inputElement.value);
+            if (!isValid) {
+                errorElement.textContent = errorMessage;
+                errorElement.classList.add('show');
+                inputElement.style.borderColor = 'var(--error-color)';
+            } else {
+                errorElement.textContent = '';
+                errorElement.classList.remove('show');
+                inputElement.style.borderColor = 'var(--secondary-color)';
+            }
+            return isValid;
+        }
+
+        function clearErrors() {
+            document.querySelectorAll('.error-message').forEach(el => {
+                el.textContent = '';
+                el.classList.remove('show');
+            });
+            document.querySelectorAll('.input-field').forEach(el => {
+                el.style.borderColor = 'var(--secondary-color)';
+            });
+        }
+        
+        addTicketButton.addEventListener('click', function() {
+            clearErrors();
+            if (isBookingSuccessful) {
+                alert('การจองสำเร็จแล้ว โปรดรีเฟรชหน้าเพื่อทำการจองใหม่');
+                return;
+            }
+
+            const ticketType = currentlySelectedTicketType;
+            const ticketCount = parseInt(document.getElementById('ticketCount').value);
+            
+            let isValid = true;
+            const ticketCountInput = document.getElementById('ticketCount');
+            
+            if (!ticketType) {
+                alert('กรุณาคลิกเลือกประเภทตั๋วที่ต้องการจองก่อน');
+                isValid = false;
+            }
+
+            const maxTicketCountForType = (ticketType === 'VIP' || ticketType === 'Premium') ? 2 : 5;
+            
+            if (isNaN(ticketCount) || ticketCount < 1 || ticketCount > maxTicketCountForType) {
+                document.getElementById('ticketCountError').textContent = `จำนวนตั๋วต้องอยู่ระหว่าง 1 ถึง ${maxTicketCountForType}`;
+                document.getElementById('ticketCountError').classList.add('show');
+                ticketCountInput.style.borderColor = 'var(--error-color)';
+                isValid = false;
+            }
+
+            const totalBookedInCart = bookedTicketsInCart.reduce((sum, ticket) => sum + ticket.count, 0);
+            if (totalBookedInCart + ticketCount > remainingTickets) {
+                alert('จำนวนตั๋วที่เลือกเกินกว่าจำนวนที่นั่งที่เหลืออยู่');
+                isValid = false;
+            }
+
+            if (isValid) {
+                const existingTicket = bookedTicketsInCart.find(t => t.type === ticketType);
+
+                if (existingTicket) {
+                    existingTicket.count += ticketCount;
+                } else {
+                    bookedTicketsInCart.push({
+                        type: ticketType,
+                        count: ticketCount,
+                        price: priceMap[ticketType]
+                    });
+                }
+                updateSummary();
+            }
+        });
+        
+        ticketList.addEventListener('click', function(event) {
+            if (event.target.classList.contains('remove-ticket')) {
+                const indexToRemove = parseInt(event.target.getAttribute('data-index'));
+                bookedTicketsInCart.splice(indexToRemove, 1);
+                updateSummary();
+            }
+        });
+
+        bookingForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            clearErrors();
+            
+            let isValid = true;
+            const fullNameInput = document.getElementById('fullName');
+            const phoneInput = document.getElementById('phone');
+
+            const validateFullName = (name) => name.trim().split(' ').length >= 2;
+            const validatePhone = (phone) => /^0\d{9}$/.test(phone);
+            
+            isValid = validateField(fullNameInput, document.getElementById('fullNameError'), validateFullName, 'กรุณากรอกชื่อ-นามสกุลให้ครบถ้วน') && isValid;
+            isValid = validateField(phoneInput, document.getElementById('phoneError'), validatePhone, 'กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง (10 หลัก เริ่มด้วย 0)') && isValid;
+            
+            if (bookedTicketsInCart.length === 0) {
+                alert('กรุณาเพิ่มตั๋วอย่างน้อย 1 รายการก่อนยืนยันการจอง');
+                isValid = false;
+            }
+            
+            if (isValid && !isBookingSuccessful) {
+                let summaryText = `การจองสำเร็จแล้วครับ, คุณ <b>${fullNameInput.value}</b><br><br><b>เบอร์โทรศัพท์:</b> ${phoneInput.value}<br><br><b>รายละเอียดการจอง:</b><br>`;
+                
+                const totalCost = bookedTicketsInCart.reduce((sum, ticket) => sum + (ticket.count * ticket.price), 0);
+                
+                const ticketItemsHtml = bookedTicketsInCart.map(ticket => `
+                    <li>
+                        <b>โซน ${ticket.type}</b>: ${ticket.count} ที่นั่ง (รวม ${ (ticket.count * ticket.price).toLocaleString() } บาท)
+                    </li>
+                `).join('');
+                
+                summaryText += `<ul>${ticketItemsHtml}</ul>`;
+                summaryText += `<br><b>รวมยอดชำระทั้งหมด:</b> ${totalCost.toLocaleString()} บาท`;
+
+                const totalTicketsBooked = bookedTicketsInCart.reduce((sum, ticket) => sum + ticket.count, 0);
+                remainingTickets -= totalTicketsBooked;
+
+                document.getElementById('modalMessage').innerHTML = summaryText;
+                successModal.classList.add('show');
+                isBookingSuccessful = true;
+                updateRemainingTicketsDisplay();
+            } else if (isBookingSuccessful) {
+                alert('การจองสำเร็จแล้ว โปรดรีเฟรชหน้าเพื่อทำการจองใหม่');
+            }
+        });
+        
+        function resetFormAndCloseModal() {
+            successModal.classList.remove('show');
+            bookingForm.reset();
+            bookedTicketsInCart = [];
+            updateSummary();
+            isBookingSuccessful = false;
+            currentlySelectedTicketType = ''; 
+            highlightTicketCard('');
+            updateRemainingTicketsDisplay();
+        }
+
+        closeButton.addEventListener('click', resetFormAndCloseModal);
+
+        window.onclick = function(event) {
+            if (event.target === successModal) {
+                resetFormAndCloseModal();
+            }
+        }
+
+        updateRemainingTicketsDisplay();
+    </script>
+</body>
+</html>
